@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Generador de Prompts de Aladino</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        h1 {
+            text-align: center;
+        }
+        section {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 6px;
+            box-sizing: border-box;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+        }
+        .input-row input[type="text"], .input-row textarea {
+            flex: 1;
+        }
+        .mic-btn {
+            margin-left: 5px;
+            padding: 6px 10px;
+            font-size: 18px;
+            cursor: pointer;
+            border: 1px solid #ccc;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+        }
+        button {
+            display: block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+        textarea#output {
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Generador de Prompts de Aladino</h1>
+    <form id="promptForm" onsubmit="return false;">
+        <section>
+            <label for="role">Actúe como:</label>
+            <div class="input-row">
+                <input type="text" id="role" placeholder="Especialista en ...">
+                <button type="button" class="mic-btn" onclick="startDictation('role')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label for="objective">Objetivo principal:</label>
+            <div class="input-row">
+                <textarea id="objective" rows="2" placeholder="Describa el objetivo principal"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('objective')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label for="requirements">Se requiere:</label>
+            <div class="input-row">
+                <textarea id="requirements" rows="2" placeholder="Describa lo que necesita que el asistente haga"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('requirements')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label>Nivel:</label>
+            <label><input type="radio" name="level" value="Básico"> Básico</label>
+            <label><input type="radio" name="level" value="Intermedio"> Intermedio</label>
+            <label><input type="radio" name="level" value="Avanzado"> Avanzado</label>
+        </section>
+        <section>
+            <label>Formato:</label>
+            <label><input type="checkbox" name="format" value="Paso a paso"> Paso a paso</label>
+            <label><input type="checkbox" name="format" value="Tabla"> Tabla</label>
+            <label><input type="checkbox" name="format" value="Lista de verificación"> Lista de verificación</label>
+            <label><input type="checkbox" name="format" value="Plan de acción"> Plan de acción</label>
+            <label><input type="checkbox" name="format" value="Texto listo para utilizar"> Texto listo para utilizar</label>
+        </section>
+        <section>
+            <label>Tono:</label>
+            <label><input type="checkbox" name="tone" value="Directo"> Directo</label>
+            <label><input type="checkbox" name="tone" value="Profesional"> Profesional</label>
+            <label><input type="checkbox" name="tone" value="Cercano"> Cercano</label>
+            <label><input type="checkbox" name="tone" value="Persuasivo"> Persuasivo</label>
+        </section>
+        <section>
+            <label for="audience">Audiencia:</label>
+            <div class="input-row">
+                <textarea id="audience" rows="2" placeholder="¿A quién va dirigida la respuesta?"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('audience')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label>Condiciones:</label>
+            <label><input type="checkbox" name="conditions" value="Breve"> Breve</label>
+            <label><input type="checkbox" name="conditions" value="Detallado"> Detallado</label>
+            <label><input type="checkbox" name="conditions" value="Con ejemplos"> Con ejemplos</label>
+            <label><input type="checkbox" name="conditions" value="Con análisis de riesgos"> Con análisis de riesgos</label>
+            <label><input type="checkbox" name="conditions" value="Con recomendación final"> Con recomendación final</label>
+        </section>
+        <section>
+            <label for="restrictions">Restricciones:</label>
+            <div class="input-row">
+                <textarea id="restrictions" rows="2" placeholder="Indique restricciones o límites para la respuesta"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('restrictions')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label for="success">Criterio de éxito:</label>
+            <div class="input-row">
+                <textarea id="success" rows="2" placeholder="¿Cómo sabrá que la respuesta cumple sus expectativas?"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('success')">🎤</button>
+            </div>
+        </section>
+        <section>
+            <label for="context">Contexto:</label>
+            <div class="input-row">
+                <textarea id="context" rows="3" placeholder="Describa la situación, antecedentes o motivación"></textarea>
+                <button type="button" class="mic-btn" onclick="startDictation('context')">🎤</button>
+            </div>
+        </section>
+        <button type="button" onclick="generatePrompt()">Generar solicitud</button>
+    </form>
+    <section>
+        <h2>Solicitud generada</h2>
+        <textarea id="output" readonly></textarea>
+    </section>
+    <script>
+        // Función de dictado por voz para rellenar campos
+        function startDictation(fieldId) {
+            // Compatibilidad con diferentes navegadores
+            var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert('El dictado por voz no está disponible en este navegador.');
+                return;
+            }
+            var recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognition.onresult = function(event) {
+                var transcript = event.results[0][0].transcript;
+                var field = document.getElementById(fieldId);
+                if (field) {
+                    // Reemplaza el contenido existente con el dictado
+                    field.value = transcript.trim();
+                }
+            };
+            recognition.onerror = function(event) {
+                console.error('Dictado error:', event.error);
+            };
+            recognition.start();
+        }
+        function generatePrompt() {
+            const role = document.getElementById('role').value.trim();
+            const objective = document.getElementById('objective').value.trim();
+            const requirements = document.getElementById('requirements').value.trim();
+            const levelEl = document.querySelector('input[name="level"]:checked');
+            const level = levelEl ? levelEl.value : '';
+            const formats = Array.from(document.querySelectorAll('input[name="format"]:checked')).map(el => el.value);
+            const tones = Array.from(document.querySelectorAll('input[name="tone"]:checked')).map(el => el.value);
+            const audience = document.getElementById('audience').value.trim();
+            const conditions = Array.from(document.querySelectorAll('input[name="conditions"]:checked')).map(el => el.value);
+            const restrictions = document.getElementById('restrictions').value.trim();
+            const success = document.getElementById('success').value.trim();
+            const context = document.getElementById('context').value.trim();
+            const allLevels = ['Básico','Intermedio','Avanzado'];
+            const allFormats = ['Paso a paso','Tabla','Lista de verificación','Plan de acción','Texto listo para utilizar'];
+            const allTones = ['Directo','Profesional','Cercano','Persuasivo'];
+            const allConditions = ['Breve','Detallado','Con ejemplos','Con análisis de riesgos','Con recomendación final'];
+            function formatCheckboxes(allOpts, selected) {
+                return allOpts.map(opt => '[' + (selected.includes(opt) ? 'x' : ' ') + '] ' + opt).join('\n');
+            }
+            const nivelLines = allLevels.map(opt => '[' + (level === opt ? 'x' : ' ') + '] ' + opt).join('        ');
+            const formatoLines = formatCheckboxes(allFormats, formats);
+            const tonoLines = formatCheckboxes(allTones, tones);
+            const condLines = formatCheckboxes(allConditions, conditions);
+            let text = '';
+            text += 'Actúe como: ' + role + '\n\n';
+            text += 'Objetivo principal:\n\n' + objective + '\n\n';
+            text += '⸻\n\n';
+            text += 'Se requiere: ' + requirements + '\n\n';
+            text += 'Nivel:        ' + nivelLines + '\n\n';
+            text += 'Formato:\n' + formatoLines + '\n\n';
+            text += 'Tono:\n' + tonoLines + '\n\n';
+            text += 'Audiencia:\n\n' + audience + '\n\n';
+            text += '⸻\n\n';
+            text += 'Condiciones:\n' + condLines + '\n\n';
+            text += 'Restricciones:\n\n' + restrictions + '\n\n';
+            text += '⸻\n\n';
+            text += 'Criterio de éxito:\n\n' + success + '\n\n';
+            text += '⸻\n\n';
+            text += 'Contexto:\n\n' + context + '\n\n';
+            text += '⸻\n\n';
+            text += 'Antes de responder, evalúe si existe información relevante faltante. Si la ausencia de datos impide elaborar una respuesta adecuada, formule hasta cinco preguntas clave. Si es posible avanzar mediante supuestos razonables, indíquelos explícitamente y genere igualmente la mejor respuesta posible.';
+            document.getElementById('output').value = text;
+        }
+    </script>
+</body>
+</html>
